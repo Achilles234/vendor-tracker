@@ -20,6 +20,56 @@
         #vendorTimelineChart .apexcharts-bar-area:hover {
             filter: brightness(1.14);
         }
+        @keyframes opsPulseRing {
+    0% { transform: scale(0.9); opacity: 0.75; }
+    70% { transform: scale(2.1); opacity: 0; }
+    100% { transform: scale(2.1); opacity: 0; }
+}
+
+@keyframes opsFlowBeam {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(350%); }
+}
+
+.ops-live-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: rgba(52, 211, 153, 0.65);
+    animation: opsPulseRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.ops-flow-track {
+    position: relative;
+    overflow: hidden;
+}
+
+.ops-flow-track::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 32%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(52, 211, 153, 0.28),
+        rgba(129, 140, 248, 0.22),
+        transparent
+    );
+    animation: opsFlowBeam 4.5s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ops-live-dot::after,
+    .ops-flow-track::after {
+        animation: none;
+        display: none;
+    }
+}
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500 selection:text-white"
@@ -204,31 +254,52 @@
                     'correction_bs' => 'Koreksi / BS',
                     'invoice_printed' => 'Faktur Tercetak',
                 ];
+                $opsSteps = [
+                    'order_input' => 'Order',
+                    'po_approved' => 'PO/Approval',
+                    'surat_jalan' => 'Surat Jalan',
+                    'correction_bs' => 'Koreksi/BS',
+                    'invoice_printed' => 'Faktur',
+                ];
                 $latestOps = $latestOperationalLog ?? null;
                 $recentOps = $recentOperationalLogs ?? collect();
-                $latestStage = $latestOps?->stage
-                    ? ($stageLabels[$latestOps->stage] ?? $latestOps->stage)
+                $currentStage = $latestOps?->stage;
+                $latestStage = $currentStage
+                    ? ($stageLabels[$currentStage] ?? $currentStage)
                     : null;
             @endphp
 
             <button type="button"
                     @click="opsModalOpen = true"
-                    class="mb-4 flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-950/70 px-3.5 py-2 text-left transition hover:border-slate-700 hover:bg-slate-900">
-                <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <span class="h-2 w-2 rounded-full bg-slate-400"></span>
-                    <span class="font-semibold text-slate-200">Alur Operasional Aktif</span>
-                    <span class="hidden text-slate-600 sm:inline">&bull;</span>
-                    <span class="text-slate-400">Order &rarr; PO/Approval &rarr; Surat Jalan &rarr; Koreksi/BS &rarr; Faktur</span>
+                    class="ops-flow-track group mb-4 flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/90 bg-slate-950/75 px-3.5 py-2.5 text-left transition hover:border-slate-700 hover:bg-slate-900/90">
+                <div class="relative z-10 flex flex-wrap items-center gap-2 text-xs">
+                    <span class="ops-live-dot relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
+                    <span class="font-semibold text-slate-100">Alur Operasional Aktif</span>
+
+                    <div class="hidden flex-wrap items-center gap-1 sm:flex">
+                        @foreach($opsSteps as $key => $label)
+                            @php $isActive = $currentStage === $key; @endphp
+                            <span class="rounded-md px-1.5 py-0.5 text-[11px] transition {{ $isActive ? 'border border-emerald-500/40 bg-emerald-500/15 font-semibold text-emerald-300' : 'text-slate-400' }}">
+                                {{ $label }}
+                            </span>
+                            @unless($loop->last)
+                                <span class="text-[10px] text-slate-600">&rarr;</span>
+                            @endunless
+                        @endforeach
+                    </div>
                 </div>
-                <div class="flex items-center gap-2 text-[11px] text-slate-400">
+
+                <div class="relative z-10 flex items-center gap-2 text-[11px] text-slate-400">
                     @if($latestOps)
-                        <span class="rounded-md bg-slate-800/90 px-2 py-0.5 text-slate-300">
+                        <span class="rounded-md border border-slate-700/80 bg-slate-900 px-2 py-0.5 text-slate-200">
                             {{ $latestStage }} &bull; {{ $latestOps->occurred_at?->format('d M Y') }}
                         </span>
                     @else
                         <span class="rounded-md bg-slate-800/70 px-2 py-0.5 text-slate-500">Belum ada log</span>
                     @endif
-                    <span class="font-medium text-indigo-400">Detail &rarr;</span>
+                    <span class="font-medium text-indigo-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-300">
+                        Detail &rarr;
+                    </span>
                 </div>
             </button>
 
@@ -915,7 +986,7 @@
                         </div>
                         <p class="mt-2 text-slate-200">{{ $op->summary }}</p>
                         <p class="mt-1 text-[11px] text-slate-500">
-                            Role: {{ strtoupper($op->actor_role) }}{{ $op->actor_name ? ' &bull; ' . $op->actor_name : '' }}
+                          Role: {{ strtoupper($op->actor_role) }}{{ $op->actor_name ? ' • ' . $op->actor_name : '' }}
                         </p>
                     </div>
                 @empty
