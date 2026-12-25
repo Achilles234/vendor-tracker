@@ -281,16 +281,17 @@ class VendorRequestController extends Controller
 
         return back()->with('success', "{$vendorRequest->ticket_code} ditandai Selesai (Done).");
     }
-    public function quickStatus(Request $request, VendorRequest $vendorRequest)
+   public function quickStatus(Request $request, VendorRequest $vendorRequest)
     {
         $validated = $request->validate([
-            'action' => 'required|in:done,overdue',
+            'action' => 'required|in:on_track,near_deadline,overdue,done',
             'note' => 'nullable|string|max:500',
         ]);
 
         $statusFrom = $vendorRequest->status;
+        $action = $validated['action'];
 
-        if ($validated['action'] === 'done') {
+        if ($action === 'done') {
             $doneDate = now()->toDateString();
             $vendorRequest->update([
                 'status' => 'done',
@@ -302,21 +303,65 @@ class VendorRequestController extends Controller
                 'actor' => 'internal',
                 'status_from' => $statusFrom,
                 'status_to' => 'done',
-                'note' => $validated['note'] ?: "Set Done cepat via klik grafik ({$doneDate}).",
+                'note' => $validated['note'] ?: "Set Selesai (Live) cepat via klik grafik ({$doneDate}).",
             ]);
 
-            return response()->json(['ok' => true, 'message' => "{$vendorRequest->ticket_code} di-set Selesai (Done)."]);
+            return response()->json(['ok' => true, 'message' => "{$vendorRequest->ticket_code} di-set Selesai (Live)."]);
         }
 
-        // Mode: Lewat Deadline (Overdue)
+        if ($action === 'on_track') {
+            $nextStatus = $statusFrom === 'done' ? 'in_progress' : $statusFrom;
+            $safeTarget = (!$vendorRequest->target_date || $vendorRequest->target_date->lte(now()->addDays(5)))
+                ? now()->addDays(14)->toDateString()
+                : $vendorRequest->target_date->toDateString();
+
+            $vendorRequest->update([
+                'status' => $nextStatus,
+                'completed_at' => null,
+                'target_date' => $safeTarget,
+            ]);
+
+            RequestTimeline::create([
+                'vendor_request_id' => $vendorRequest->id,
+                'actor' => 'internal',
+                'status_from' => $statusFrom,
+                'status_to' => $nextStatus,
+                'note' => $validated['note'] ?: "Set On Track cepat via klik grafik (target {$safeTarget}).",
+            ]);
+
+            return response()->json(['ok' => true, 'message' => "{$vendorRequest->ticket_code} ditandai On Track."]);
+        }
+
+        if ($action === 'near_deadline') {
+            $nextStatus = $statusFrom === 'done' ? 'in_progress' : $statusFrom;
+            $nearTarget = now()->addDays(2)->toDateString();
+
+            $vendorRequest->update([
+                'status' => $nextStatus,
+                'completed_at' => null,
+                'target_date' => $nearTarget,
+            ]);
+
+            RequestTimeline::create([
+                'vendor_request_id' => $vendorRequest->id,
+                'actor' => 'internal',
+                'status_from' => $statusFrom,
+                'status_to' => $nextStatus,
+                'note' => $validated['note'] ?: "Set Mendekati Deadline cepat via klik grafik (target {$nearTarget}).",
+            ]);
+
+            return response()->json(['ok' => true, 'message' => "{$vendorRequest->ticket_code} ditandai Mendekati Deadline."]);
+        }
+
+        // Mode: Lewat Target (overdue)
         $pastTarget = now()->subDay()->toDateString();
-        $nextStatus = $vendorRequest->status === 'done' ? 'revision_needed' : $vendorRequest->status;
+        $nextStatus = $statusFrom === 'done' ? 'revision_needed' : $statusFrom;
 
         $vendorRequest->update([
             'status' => $nextStatus,
             'completed_at' => null,
             'target_date' => ($vendorRequest->target_date && $vendorRequest->target_date->isPast())
-                ? $vendorRequest->target_date
+                ? $vendorRequest->target_date->toDateString()
                 : $pastTarget,
         ]);
 
@@ -325,9 +370,9 @@ class VendorRequestController extends Controller
             'actor' => 'internal',
             'status_from' => $statusFrom,
             'status_to' => $nextStatus,
-            'note' => $validated['note'] ?: "Set Lewat Deadline cepat via klik grafik (target {$pastTarget}).",
+            'note' => $validated['note'] ?: "Set Lewat Target cepat via klik grafik (target {$pastTarget}).",
         ]);
 
-        return response()->json(['ok' => true, 'message' => "{$vendorRequest->ticket_code} ditandai Lewat Deadline."]);
+        return response()->json(['ok' => true, 'message' => "{$vendorRequest->ticket_code} ditandai Lewat Target."]);
     }
 }

@@ -20,56 +20,57 @@
         #vendorTimelineChart .apexcharts-bar-area:hover {
             filter: brightness(1.14);
         }
+
         @keyframes opsPulseRing {
-    0% { transform: scale(0.9); opacity: 0.75; }
-    70% { transform: scale(2.1); opacity: 0; }
-    100% { transform: scale(2.1); opacity: 0; }
-}
+            0% { transform: scale(0.9); opacity: 0.75; }
+            70% { transform: scale(2.1); opacity: 0; }
+            100% { transform: scale(2.1); opacity: 0; }
+        }
 
-@keyframes opsFlowBeam {
-    0% { transform: translateX(-100%); }
-    100% { transform: translateX(350%); }
-}
+        @keyframes opsFlowBeam {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(350%); }
+        }
 
-.ops-live-dot::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 9999px;
-    background: rgba(52, 211, 153, 0.65);
-    animation: opsPulseRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
+        .ops-live-dot::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            background: rgba(52, 211, 153, 0.65);
+            animation: opsPulseRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
 
-.ops-flow-track {
-    position: relative;
-    overflow: hidden;
-}
+        .ops-flow-track {
+            position: relative;
+            overflow: hidden;
+        }
 
-.ops-flow-track::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 32%;
-    background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(52, 211, 153, 0.28),
-        rgba(129, 140, 248, 0.22),
-        transparent
-    );
-    animation: opsFlowBeam 4.5s ease-in-out infinite;
-    pointer-events: none;
-}
+        .ops-flow-track::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 32%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(52, 211, 153, 0.28),
+                rgba(129, 140, 248, 0.22),
+                transparent
+            );
+            animation: opsFlowBeam 4.5s ease-in-out infinite;
+            pointer-events: none;
+        }
 
-@media (prefers-reduced-motion: reduce) {
-    .ops-live-dot::after,
-    .ops-flow-track::after {
-        animation: none;
-        display: none;
-    }
-}
+        @media (prefers-reduced-motion: reduce) {
+            .ops-live-dot::after,
+            .ops-flow-track::after {
+                animation: none;
+                display: none;
+            }
+        }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500 selection:text-white"
@@ -80,7 +81,7 @@
           lightboxImage: null
       }">
 
-  <!-- Top Navbar -->
+    <!-- Top Navbar -->
     <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur">
         <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
             <div>
@@ -235,7 +236,7 @@
                         Grafik Timeline Pengerjaan Vendor
                     </h2>
                     <p class="text-xs text-slate-400">
-                        Klik bar untuk set Selesai (Done) / Lewat Deadline atau atur jadwal manual.
+                        Klik bar untuk ubah status cepat atau atur jadwal manual. Di HP, geser kiri/kanan untuk melihat periode.
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
@@ -303,6 +304,26 @@
                 </div>
             </button>
 
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                <span id="vendorTimelineRangeLabel">Semua rentang</span>
+                <div class="hidden items-center gap-1.5 sm:flex">
+                    <button type="button" onclick="shiftVendorTimeline(-1)"
+                            class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:border-indigo-500 hover:text-white"
+                            title="Geser ke kiri (periode lebih lama)">
+                        &larr;
+                    </button>
+                    <button type="button" onclick="shiftVendorTimeline(1)"
+                            class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:border-indigo-500 hover:text-white"
+                            title="Geser ke kanan (periode lebih baru)">
+                        &rarr;
+                    </button>
+                    <button type="button" onclick="resetVendorTimelineZoom()"
+                            class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-400 transition hover:text-white">
+                        Full
+                    </button>
+                </div>
+            </div>
+
             <div x-data="{
                     menu: { open: false, openedAt: 0, x: 0, y: 0, id: null, code: '', title: '', url: '', note: '' },
                     loading: false,
@@ -310,8 +331,8 @@
                         this.menu = {
                             open: true,
                             openedAt: Date.now(),
-                            x: Math.min(detail.clientX, window.innerWidth - 296),
-                            y: Math.min(detail.clientY + 10, window.innerHeight - 210),
+                            x: Math.min(detail.clientX, window.innerWidth - 312),
+                            y: Math.min(detail.clientY + 10, window.innerHeight - 285),
                             id: detail.id,
                             code: detail.code,
                             title: detail.title,
@@ -344,14 +365,15 @@
                  }"
                  @open-chart-menu.window="openMenu($event.detail); $dispatch('select-timeline-item', $event.detail.id)"
                  @click.outside="closeOutside()"
-                 class="relative">
+                 id="vendorTimelineSwipeWrap"
+                 class="relative touch-pan-y select-none">
 
                 <div id="vendorTimelineChart" class="w-full"></div>
 
                 @unless($readOnly)
                     <div x-show="menu.open" x-cloak @click.stop
                          :style="`left:${menu.x}px; top:${menu.y}px; position:fixed; z-index:60;`"
-                         class="w-72 rounded-xl border border-slate-700 bg-slate-900 p-3.5 shadow-2xl">
+                         class="w-76 max-w-[calc(100vw-24px)] rounded-xl border border-slate-700 bg-slate-900 p-3.5 shadow-2xl">
                         <div class="flex items-start justify-between gap-2">
                             <div>
                                 <span class="font-mono text-[11px] font-bold text-indigo-300" x-text="menu.code"></span>
@@ -364,13 +386,25 @@
                                class="mt-2.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder-slate-500">
 
                         <div class="mt-2.5 grid grid-cols-2 gap-2">
-                            <button type="button" @click="applyQuick('done')" :disabled="loading"
-                                    class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
-                                Selesai (Done)
+                            <button type="button" @click="applyQuick('on_track')" :disabled="loading"
+                                    class="flex items-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1.5 text-left text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 disabled:opacity-50">
+                                <span class="h-2 w-2 rounded-full bg-indigo-400"></span>
+                                <span>On Track</span>
+                            </button>
+                            <button type="button" @click="applyQuick('near_deadline')" :disabled="loading"
+                                    class="flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-left text-xs font-semibold text-amber-200 hover:bg-amber-500/25 disabled:opacity-50">
+                                <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+                                <span>Mendekati Deadline</span>
                             </button>
                             <button type="button" @click="applyQuick('overdue')" :disabled="loading"
-                                    class="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50">
-                                Lewat Deadline
+                                    class="flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1.5 text-left text-xs font-semibold text-rose-200 hover:bg-rose-500/25 disabled:opacity-50">
+                                <span class="h-2 w-2 rounded-full bg-rose-400"></span>
+                                <span>Lewat Target</span>
+                            </button>
+                            <button type="button" @click="applyQuick('done')" :disabled="loading"
+                                    class="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-left text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50">
+                                <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                                <span>Selesai (Live)</span>
                             </button>
                         </div>
                     </div>
@@ -486,6 +520,7 @@
             document.addEventListener('DOMContentLoaded', function () {
                 const rawData = @js($timelineSeries ?? []);
                 const chartEl = document.querySelector('#vendorTimelineChart');
+                const rangeLabelEl = document.querySelector('#vendorTimelineRangeLabel');
 
                 if (!chartEl || !rawData.length) {
                     if (chartEl) {
@@ -494,12 +529,36 @@
                     return;
                 }
 
+                const DAY_MS = 24 * 60 * 60 * 1000;
+                const WINDOW_MS = 120 * DAY_MS;
+                const STEP_MS = 30 * DAY_MS;
+
+                const starts = rawData.map(d => Number(d.y?.[0])).filter(Number.isFinite);
+                const ends = rawData.map(d => Number(d.y?.[1])).filter(Number.isFinite);
+                const minBound = Math.min(...starts);
+                const maxBound = Math.max(...ends);
+
+                let viewMin = minBound;
+                let viewMax = maxBound;
+                let isWindowed = false;
+
+                const fmtDate = (ts) => new Date(ts).toLocaleDateString('id-ID', {
+                    day: '2-digit', month: 'short', year: 'numeric'
+                });
+
+                const updateRangeLabel = () => {
+                    if (!rangeLabelEl) return;
+                    rangeLabelEl.textContent = isWindowed
+                        ? `${fmtDate(viewMin)} – ${fmtDate(viewMax)}`
+                        : `${fmtDate(minBound)} – ${fmtDate(maxBound)}`;
+                };
+
                 const options = {
                     series: [{
                         name: 'Rentang Waktu',
                         data: rawData
                     }],
-                   chart: {
+                    chart: {
                         type: 'rangeBar',
                         height: Math.max(210, rawData.length * 64 + 70),
                         background: 'transparent',
@@ -545,6 +604,8 @@
                     },
                     xaxis: {
                         type: 'datetime',
+                        min: minBound,
+                        max: maxBound,
                         labels: {
                             datetimeUTC: false,
                             format: 'dd MMM yyyy',
@@ -564,8 +625,8 @@
                         theme: 'dark',
                         custom: function({ dataPointIndex, w }) {
                             const item = w.globals.initialSeries[0].data[dataPointIndex];
-                            const startStr = new Date(item.y[0]).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-                            const endStr = new Date(item.y[1]).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                            const startStr = fmtDate(item.y[0]);
+                            const endStr = fmtDate(item.y[1]);
                             return `
                                 <div class="rounded-lg border border-slate-700 bg-slate-900 p-3 text-xs text-slate-200 shadow-xl">
                                     <div class="font-bold text-white">${item.x}</div>
@@ -578,7 +639,75 @@
                     }
                 };
 
-                new ApexCharts(chartEl, options).render();
+                const chart = new ApexCharts(chartEl, options);
+                chart.render();
+                updateRangeLabel();
+
+                window.shiftVendorTimeline = function (direction) {
+                    if ((maxBound - minBound) <= WINDOW_MS) return;
+                    if (!isWindowed) {
+                        viewMax = maxBound;
+                        viewMin = Math.max(minBound, viewMax - WINDOW_MS);
+                        isWindowed = true;
+                    } else {
+                        const delta = direction * STEP_MS;
+                        let nextMin = viewMin + delta;
+                        let nextMax = viewMax + delta;
+                        if (nextMin < minBound) {
+                            nextMin = minBound;
+                            nextMax = Math.min(maxBound, minBound + WINDOW_MS);
+                        }
+                        if (nextMax > maxBound) {
+                            nextMax = maxBound;
+                            nextMin = Math.max(minBound, maxBound - WINDOW_MS);
+                        }
+                        viewMin = nextMin;
+                        viewMax = nextMax;
+                    }
+                    chart.updateOptions({ xaxis: { min: viewMin, max: viewMax } }, false, true);
+                    updateRangeLabel();
+                };
+
+                window.resetVendorTimelineZoom = function () {
+                    isWindowed = false;
+                    viewMin = minBound;
+                    viewMax = maxBound;
+                    chart.updateOptions({ xaxis: { min: minBound, max: maxBound } }, false, true);
+                    updateRangeLabel();
+                };
+
+                const swipeWrap = document.querySelector('#vendorTimelineSwipeWrap');
+                if (swipeWrap) {
+                    let touchStartX = 0;
+                    let touchStartY = 0;
+                    let trackingSwipe = false;
+                    const SWIPE_THRESHOLD = 48;
+
+                    swipeWrap.addEventListener('touchstart', (e) => {
+                        if (e.touches.length !== 1) return;
+                        touchStartX = e.touches[0].clientX;
+                        touchStartY = e.touches[0].clientY;
+                        trackingSwipe = true;
+                    }, { passive: true });
+
+                    swipeWrap.addEventListener('touchmove', (e) => {
+                        if (!trackingSwipe || e.touches.length !== 1) return;
+                        const dx = e.touches[0].clientX - touchStartX;
+                        const dy = e.touches[0].clientY - touchStartY;
+                        if (Math.abs(dy) > Math.abs(dx) * 1.2) {
+                            trackingSwipe = false;
+                        }
+                    }, { passive: true });
+
+                    swipeWrap.addEventListener('touchend', (e) => {
+                        if (!trackingSwipe) return;
+                        trackingSwipe = false;
+                        const endX = e.changedTouches?.[0]?.clientX ?? touchStartX;
+                        const dx = endX - touchStartX;
+                        if (Math.abs(dx) < SWIPE_THRESHOLD) return;
+                        window.shiftVendorTimeline(dx < 0 ? 1 : -1);
+                    }, { passive: true });
+                }
             });
         </script>
 
@@ -986,7 +1115,7 @@
                         </div>
                         <p class="mt-2 text-slate-200">{{ $op->summary }}</p>
                         <p class="mt-1 text-[11px] text-slate-500">
-                          Role: {{ strtoupper($op->actor_role) }}{{ $op->actor_name ? ' • ' . $op->actor_name : '' }}
+                            Role: {{ strtoupper($op->actor_role) }}{{ $op->actor_name ? ' • ' . $op->actor_name : '' }}
                         </p>
                     </div>
                 @empty
