@@ -2,4 +2,4 @@
 deployment:
   tasks:
     - export DEPLOYPATH=/home/kirw2936/vendor-tracker
-    - /bin/rsync -av --exclude='.git' --exclude='.env' --exclude='storage/' --exclude='vendor/' --exclude='node_modules/' --exclude='.cpanel.yml' ./ $DEPLOYPATH/
+    - /bin/cp -R app bootstrap config database public resources routes vendor artisan composer.json $DEPLOYPATH/
