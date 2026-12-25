@@ -29,7 +29,7 @@
           lightboxImage: null
       }">
 
-    <!-- Top Navbar -->
+  <!-- Top Navbar -->
     <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur">
         <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
             <div>
@@ -49,19 +49,34 @@
 
             <div class="flex items-center gap-2.5">
                 @if($readOnly)
-                    <a href="{{ route('tracker.admin') }}"
-                       class="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800">
-                        Ke Mode Admin
-                    </a>
+                    @if(session('vendor_tracker_admin_id'))
+                        <a href="{{ route('tracker.admin') }}"
+                           class="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800">
+                            Ke Mode Admin
+                        </a>
+                    @else
+                        <a href="{{ route('tracker.login') }}"
+                           class="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800">
+                            Login Admin
+                        </a>
+                    @endif
                 @else
                     <a href="{{ route('tracker.executive') }}"
                        class="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800">
                         Lihat Versi Atasan
                     </a>
-                    <button @click="createModalOpen = true"
+                    <button type="button"
+                            @click="createModalOpen = true"
                             class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-500">
                         <span>+ Request Vendor</span>
                     </button>
+                    <form method="POST" action="{{ route('tracker.logout') }}" class="inline">
+                        @csrf
+                        <button type="submit"
+                                class="rounded-lg border border-rose-500/30 bg-rose-500/15 px-3.5 py-2 text-xs font-medium text-rose-200 transition hover:bg-rose-500/25">
+                            Logout
+                        </button>
+                    </form>
                 @endif
             </div>
         </div>
