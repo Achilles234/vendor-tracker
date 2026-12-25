@@ -1,5 +1,3 @@
----
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/kirw2936/vendor-tracker
-    - /bin/cp -R app bootstrap config database public resources routes vendor artisan composer.json $DEPLOYPATH/
+    - /bin/cp -Rf app bootstrap config database public resources routes vendor artisan composer.json /home/kirw2936/vendor-tracker/
