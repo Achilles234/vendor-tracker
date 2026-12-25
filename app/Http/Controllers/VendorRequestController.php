@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\OperationalLog;
 use App\Models\RequestTimeline;
 use App\Models\VendorRequest;
 use Illuminate\Http\Request;
@@ -88,11 +89,24 @@ class VendorRequestController extends Controller
             ];
         })->values();
 
+        $latestOperationalLog = OperationalLog::query()
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->first();
+
+        $recentOperationalLogs = OperationalLog::query()
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get();
+
         return view('tracker.index', [
             'requests' => $requests,
             'stats' => $stats,
             'recentTimelines' => $recentTimelines,
             'timelineSeries' => $timelineSeries,
+            'latestOperationalLog' => $latestOperationalLog,
+            'recentOperationalLogs' => $recentOperationalLogs,
             'readOnly' => $readOnly,
             'filters' => $request->only(['type', 'priority', 'status', 'search']),
         ]);
