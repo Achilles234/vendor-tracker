@@ -38,7 +38,7 @@
             inset: 0;
             border-radius: 9999px;
             background: rgba(52, 211, 153, 0.65);
-            animation: opsPulseRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+            animation: opsPulseRing 4.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
         }
 
         .ops-flow-track {
@@ -60,7 +60,7 @@
                 rgba(129, 140, 248, 0.22),
                 transparent
             );
-            animation: opsFlowBeam 4.5s ease-in-out infinite;
+            animation: opsFlowBeam 8s ease-in-out infinite;
             pointer-events: none;
         }
 
