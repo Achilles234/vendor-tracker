@@ -102,6 +102,10 @@ class VendorRequestController extends Controller
     {
         return $this->index($request, false);
     }
+    public function executiveIndex(Request $request)
+    {
+        return $this->index($request, true);
+    }
 
     public function store(Request $request)
     {
