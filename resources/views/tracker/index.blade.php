@@ -26,6 +26,7 @@
       x-data="{
           selectedRequest: null,
           createModalOpen: false,
+          opsModalOpen: false,
           lightboxImage: null
       }">
 
@@ -195,6 +196,42 @@
                 </div>
             </div>
 
+            @php
+                $stageLabels = [
+                    'order_input' => 'Input Order',
+                    'po_approved' => 'PO Approved',
+                    'surat_jalan' => 'Surat Jalan',
+                    'correction_bs' => 'Koreksi / BS',
+                    'invoice_printed' => 'Faktur Tercetak',
+                ];
+                $latestOps = $latestOperationalLog ?? null;
+                $recentOps = $recentOperationalLogs ?? collect();
+                $latestStage = $latestOps?->stage
+                    ? ($stageLabels[$latestOps->stage] ?? $latestOps->stage)
+                    : null;
+            @endphp
+
+            <button type="button"
+                    @click="opsModalOpen = true"
+                    class="mb-4 flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-950/70 px-3.5 py-2 text-left transition hover:border-slate-700 hover:bg-slate-900">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="h-2 w-2 rounded-full bg-slate-400"></span>
+                    <span class="font-semibold text-slate-200">Alur Operasional Aktif</span>
+                    <span class="hidden text-slate-600 sm:inline">&bull;</span>
+                    <span class="text-slate-400">Order &rarr; PO/Approval &rarr; Surat Jalan &rarr; Koreksi/BS &rarr; Faktur</span>
+                </div>
+                <div class="flex items-center gap-2 text-[11px] text-slate-400">
+                    @if($latestOps)
+                        <span class="rounded-md bg-slate-800/90 px-2 py-0.5 text-slate-300">
+                            {{ $latestStage }} &bull; {{ $latestOps->occurred_at?->format('d M Y') }}
+                        </span>
+                    @else
+                        <span class="rounded-md bg-slate-800/70 px-2 py-0.5 text-slate-500">Belum ada log</span>
+                    @endif
+                    <span class="font-medium text-indigo-400">Detail &rarr;</span>
+                </div>
+            </button>
+
             <div x-data="{
                     menu: { open: false, openedAt: 0, x: 0, y: 0, id: null, code: '', title: '', url: '', note: '' },
                     loading: false,
@@ -249,7 +286,7 @@
                                 <span class="font-mono text-[11px] font-bold text-indigo-300" x-text="menu.code"></span>
                                 <p class="line-clamp-1 text-xs font-semibold text-white" x-text="menu.title"></p>
                             </div>
-                            <button type="button" @click="menu.open = false" class="text-xs text-slate-400 hover:text-white">✕</button>
+                            <button type="button" @click="menu.open = false" class="text-xs text-slate-400 hover:text-white">&#10005;</button>
                         </div>
 
                         <input type="text" x-model="menu.note" placeholder="Catatan singkat (opsional)..."
@@ -381,7 +418,7 @@
 
                 if (!chartEl || !rawData.length) {
                     if (chartEl) {
-                        chartEl.innerHTML = '<p class="py-8 text-center text-xs text-slate-500">Belum ada data timeline untuk divisualisasikan.</p>';
+                        chartEl.innerHTML = '<p class="py-8 text-center text-xs text-slate-400">Tidak ada tiket perubahan di rentang ini; alur operasional harian (Order &rarr; Faktur) tetap berjalan.</p>';
                     }
                     return;
                 }
@@ -538,7 +575,7 @@
                                     {{ $req->status_label }}
                                 </span>
                                 <span class="text-xs font-medium text-slate-400">
-                                    {{ $health['label'] }} • <strong class="text-slate-200">{{ $req->aging_days }} hr</strong>
+                                    {{ $health['label'] }} &bull; <strong class="text-slate-200">{{ $req->aging_days }} hr</strong>
                                 </span>
                             </div>
                         </div>
@@ -560,6 +597,7 @@
                 @empty
                     <div class="rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 p-10 text-center">
                         <p class="text-sm font-medium text-slate-300">Belum ada data request vendor yang cocok dengan filter.</p>
+                        <p class="mt-1 text-xs text-slate-500">Operasional penjualan &amp; administrasi tetap berjalan di luar tiket vendor.</p>
                         @unless($readOnly)
                             <button @click="createModalOpen = true"
                                     class="mt-3 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500">
@@ -626,7 +664,7 @@
                 </div>
                 <button @click="selectedRequest = null"
                         class="rounded-lg border border-slate-800 px-2.5 py-1 text-sm text-slate-400 hover:bg-slate-900 hover:text-white">
-                    ✕
+                    &#10005;
                 </button>
             </div>
 
@@ -746,7 +784,7 @@
                         <h3 class="text-base font-bold text-white">Tambah Request ke Vendor</h3>
                         <p class="text-[11px] text-slate-400">Nomor tiket akan digenerate otomatis (contoh: REQ-001, REQ-002).</p>
                     </div>
-                    <button @click="createModalOpen = false" class="text-slate-400 hover:text-white">✕</button>
+                    <button @click="createModalOpen = false" class="text-slate-400 hover:text-white">&#10005;</button>
                 </div>
 
                 <form action="{{ route('tracker.requests.store') }}" method="POST" enctype="multipart/form-data" class="mt-4 space-y-4">
@@ -847,6 +885,84 @@
             </div>
         </div>
     @endunless
+
+    <!-- Operational History Modal -->
+    <div x-show="opsModalOpen" x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+         @click.self="opsModalOpen = false">
+        <div class="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-800 bg-slate-950 p-6 shadow-2xl">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-800 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-white">Ringkasan Alur Operasional Harian</h3>
+                    <p class="text-xs text-slate-400">Order &rarr; PO/Approval &rarr; Surat Jalan &rarr; Koreksi/BS &rarr; Faktur</p>
+                </div>
+                <button type="button" @click="opsModalOpen = false" class="text-slate-400 hover:text-white">&#10005;</button>
+            </div>
+
+            <div class="mt-4 space-y-3">
+                @forelse($recentOps as $op)
+                    <div class="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="rounded bg-slate-800 px-2 py-0.5 font-semibold text-slate-200">
+                                    {{ $stageLabels[$op->stage] ?? $op->stage }}
+                                </span>
+                                @if($op->reference_code)
+                                    <span class="font-mono text-indigo-300">{{ $op->reference_code }}</span>
+                                @endif
+                            </div>
+                            <span class="text-slate-500">{{ $op->occurred_at?->format('d M Y') }}</span>
+                        </div>
+                        <p class="mt-2 text-slate-200">{{ $op->summary }}</p>
+                        <p class="mt-1 text-[11px] text-slate-500">
+                            Role: {{ strtoupper($op->actor_role) }}{{ $op->actor_name ? ' &bull; ' . $op->actor_name : '' }}
+                        </p>
+                    </div>
+                @empty
+                    <p class="rounded-xl border border-dashed border-slate-800 p-4 text-center text-xs text-slate-500">
+                        Belum ada catatan operasional tersimpan.
+                    </p>
+                @endforelse
+            </div>
+
+            @unless($readOnly)
+                @if(\Illuminate\Support\Facades\Route::has('tracker.ops.store'))
+                    <form method="POST" action="{{ route('tracker.ops.store') }}" class="mt-5 space-y-3 rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+                        @csrf
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-300">Catat Update Operasional</p>
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            <input type="date" name="occurred_at" value="{{ now()->toDateString() }}" required
+                                   class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white">
+                            <select name="stage" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white">
+                                <option value="order_input">Input Order</option>
+                                <option value="po_approved">PO Approved</option>
+                                <option value="surat_jalan">Surat Jalan</option>
+                                <option value="correction_bs">Koreksi / BS</option>
+                                <option value="invoice_printed">Faktur Tercetak</option>
+                            </select>
+                            <input type="text" name="reference_code" placeholder="No. SO/PO/SJ/INV"
+                                   class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white">
+                        </div>
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <select name="actor_role" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white">
+                                <option value="admin">Admin</option>
+                                <option value="sales">Sales</option>
+                            </select>
+                            <input type="text" name="actor_name" placeholder="Nama PIC (opsional)"
+                                   class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white">
+                        </div>
+                        <input type="text" name="summary" required placeholder="Ringkasan (mis. penyesuaian harga / koreksi kurang PO)..."
+                               class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white">
+                        <div class="flex justify-end">
+                            <button type="submit" class="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500">
+                                Simpan Log Ops
+                            </button>
+                        </div>
+                    </form>
+                @endif
+            @endunless
+        </div>
+    </div>
 
     <!-- Lightbox Image Modal -->
     <div x-show="lightboxImage" x-cloak
